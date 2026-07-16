@@ -1,0 +1,21 @@
+# Logs e temporarios de deploy
+deploy-log.txt
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencias / build (nao usados neste site estatico, por precaucao)
+node_modules/
+dist/
+build/
+
+# Segredos / credenciais
+.env
+.env.*
+*.key
+*.pem
+
+# Vercel
+.vercel/

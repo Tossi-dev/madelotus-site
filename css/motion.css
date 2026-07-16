@@ -1,0 +1,318 @@
+/* ============================================================
+   MADELOTUS — motion.css
+   Motions cinematográficos (vanilla, GPU-friendly).
+   Modelado no "feeling" do site ABN (framer-motion + lenis),
+   reimplementado em CSS/JS puro. Cor dourada -> COBRE #EEAC62.
+
+   PROGRESSIVE ENHANCEMENT (crítico):
+   Nada fica escondido sem JS. Todo estado inicial (opacity:0,
+   blur, translate, clip fechado) vive SOB `html.motion-ready`,
+   classe que o motion.js só adiciona quando há JS e o usuário
+   NÃO pediu reduced-motion. Sem JS  =>  tudo visível.
+   Ao entrar na viewport, JS adiciona `.is-in` -> estado final.
+   ============================================================ */
+
+/* ---- Tokens locais (herdam o tema de style.css) ---- */
+:root {
+  --cin-copper: var(--copper, #EEAC62);
+  --cin-ease-expo: cubic-bezier(.16, 1, .3, 1);          /* expo-out (reveal/char) */
+  --cin-ease-cine: cubic-bezier(.83, 0, .17, 1);         /* cortina de cinema (clip) */
+}
+
+/* ============================================================
+   1) CSS RECOMENDADO DO LENIS
+   ============================================================ */
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* ============================================================
+   2) REVEAL GENÉRICO  [data-reveal]  (fade + blur + up)
+   Estado final é o "natural" -> visível sem JS.
+   Estado inicial só existe sob html.motion-ready.
+   ============================================================ */
+html.motion-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  filter: blur(10px);
+  transition:
+    opacity   .9s var(--cin-ease-expo),
+    transform .9s var(--cin-ease-expo),
+    filter    .9s var(--cin-ease-expo);
+  transition-delay: calc(var(--i, 0) * .08s);   /* stagger opcional via --i */
+  will-change: opacity, transform, filter;
+}
+html.motion-ready [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+/* limpa will-change quando a transição termina (JS remove a flag) */
+html.motion-ready [data-reveal].is-done { will-change: auto; }
+
+/* ------------------------------------------------------------
+   2b) VARIANTE CLIP  [data-reveal="clip"] — "cortina de cinema"
+   clip-path inset(50% 0 50% 0) -> inset(0) + scale 1.06 -> 1,
+   com um FIO COBRE horizontal (::after) pulsando na linha de abertura.
+   ------------------------------------------------------------ */
+html.motion-ready [data-reveal="clip"] {
+  position: relative;
+  opacity: 1;                        /* o clip é quem esconde, não a opacity */
+  filter: none;
+  transform: scale(1.06);
+  clip-path: inset(50% 0 50% 0);
+  transition:
+    clip-path 1.15s var(--cin-ease-cine),
+    transform 1.15s var(--cin-ease-cine);
+  will-change: clip-path, transform;
+}
+html.motion-ready [data-reveal="clip"].is-in {
+  transform: none;
+  clip-path: inset(0 0 0 0);
+}
+/* fio cobre que "corta" a cena */
+html.motion-ready [data-reveal="clip"]::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: 2px;
+  transform: translateY(-50%) scaleX(.2);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(238, 172, 98, .95) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px 2px rgba(238, 172, 98, .55);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+/* pulso do fio ao abrir a cortina */
+html.motion-ready [data-reveal="clip"].is-in::after {
+  animation: cinWire 1.15s var(--cin-ease-cine) forwards;
+}
+@keyframes cinWire {
+  0%   { opacity: 0; transform: translateY(-50%) scaleX(.2); }
+  35%  { opacity: 1; transform: translateY(-50%) scaleX(1); }
+  100% { opacity: 0; transform: translateY(-50%) scaleX(1); }
+}
+
+/* ============================================================
+   3) CHAR REVEAL (BlurReveal do H1) — por PALAVRA
+   O JS fatia o H1 em palavras: cada palavra é um .cin-word e suas
+   letras são .cin-char. O container ganha .cin-ready quando visível.
+   Sem JS, nada é criado -> H1 normal e visível (gradiente do <em> ok).
+   ============================================================ */
+/* palavra inteira: inline-block + nowrap => NUNCA quebra no meio da
+   palavra (as letras .cin-char são inline-block e, soltas, criariam
+   pontos de quebra entre cada letra). O <em> "único" recebe .cin-word
+   + .cin-char e anima como um bloco só, mantendo o gradiente cobre. */
+.cin-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.cin-char {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(14px);
+  transform: translateY(12px);
+  transition:
+    opacity   .7s var(--cin-ease-expo),
+    filter    .7s var(--cin-ease-expo),
+    transform .7s var(--cin-ease-expo);
+  transition-delay: calc(var(--ci, 0) * .025s);
+  will-change: opacity, transform, filter;
+}
+.cin-ready .cin-char {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+/* ============================================================
+   4) PARALLAX  [data-parallax] — JS aplica translateY inline
+   ============================================================ */
+html.motion-ready [data-parallax] { will-change: transform; }
+
+/* ============================================================
+   5) COUNTUP  [data-count] — JS só troca textContent.
+   Reserva de espaço p/ não "pular" layout enquanto conta.
+   ============================================================ */
+[data-count] { font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   6) CINEMATIC INTRO  (.cin-intro) — overlay 1x/sessão na home
+   ============================================================ */
+.cin-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  /* tema claro: off-white elegante (a logo carrega seu próprio tile escuro,
+     então o cobre segue legível como um "selo" premium sobre o claro) */
+  background: radial-gradient(120% 90% at 50% 45%, #ffffff 0%, #faf8f5 55%, #f1ece4 100%);
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 1s ease, transform 1s ease, filter 1s ease;
+  will-change: opacity, transform, filter;
+}
+/* ignição cobre: um brilho radial que "acende" */
+.cin-intro__spark {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 50%,
+      rgba(238, 172, 98, .30) 0%,
+      rgba(238, 172, 98, .10) 30%,
+      transparent 65%);
+  opacity: 0;
+  transform: scale(.6);
+  transition: opacity .9s ease, transform 1.4s var(--cin-ease-expo);
+}
+.cin-intro.is-ignited .cin-intro__spark {
+  opacity: 1;
+  transform: scale(1);
+}
+/* fio cobre horizontal da intro (mesma linguagem do clip) */
+.cin-intro__wire {
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: 2px;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: 50% 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(238, 172, 98, .95) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 22px 2px rgba(238, 172, 98, .55);
+  opacity: 0;
+  transition: opacity .5s ease, transform 1s var(--cin-ease-cine);
+}
+.cin-intro.is-ignited .cin-intro__wire {
+  opacity: 1;
+  transform: translateY(-50%) scaleX(1);
+}
+/* miolo: logo + tagline */
+.cin-intro__inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+}
+.cin-intro__logo {
+  width: clamp(120px, 22vw, 200px);
+  height: auto;
+  opacity: 0;
+  transform: translateY(10px) scale(.94);
+  filter: drop-shadow(0 14px 34px rgba(20, 20, 20, 0)) drop-shadow(0 0 0 rgba(238, 172, 98, 0));
+  transition:
+    opacity .8s var(--cin-ease-expo),
+    transform .9s var(--cin-ease-expo),
+    filter .9s ease;
+}
+.cin-intro.is-logo .cin-intro__logo {
+  opacity: 1;
+  transform: none;
+  /* eleva o selo do fundo claro + halo cobre discreto (brand) */
+  filter: drop-shadow(0 14px 34px rgba(20, 20, 20, .20)) drop-shadow(0 0 22px rgba(238, 172, 98, .35));
+}
+.cin-intro__tag {
+  margin: 0;
+  font-size: clamp(.85rem, 2.4vw, 1.05rem);
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--copper-ink, #9c5f1f);   /* cobre escuro p/ AA sobre off-white */
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .7s var(--cin-ease-expo), transform .7s var(--cin-ease-expo);
+}
+.cin-intro__tag em { font-style: italic; text-transform: none; letter-spacing: .04em; }
+.cin-intro.is-tag .cin-intro__tag {
+  opacity: 1;
+  transform: none;
+}
+/* dica "pular" */
+.cin-intro__skip {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: .62rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: rgba(26, 26, 26, .45);
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+.cin-intro.is-logo .cin-intro__skip { opacity: 1; }
+/* saída "zoom-through": some, escala e borra */
+.cin-intro.is-out {
+  opacity: 0;
+  transform: scale(1.45);
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+/* trava de scroll durante a intro (além do lenis.stop) */
+body.cin-lock { overflow: hidden; }
+
+/* ============================================================
+   GUARD MOBILE — motions mais leves no toque/telas pequenas
+   Desliga o PARALLAX (evita jank/deslocamento; o JS aplica
+   translate3d inline, então precisa de !important) e SUAVIZA os
+   reveals (translate/blur menores). MANTÉM intro + reveals
+   funcionando e o gate html.motion-ready (progressive enhancement).
+   Vem ANTES do guard de reduced-motion, que ainda neutraliza tudo.
+   ============================================================ */
+@media (max-width: 760px) {
+  /* parallax off (inline do JS exige !important) */
+  html.motion-ready [data-parallax] { transform: none !important; }
+
+  /* reveal genérico: deslocamento e blur menores, transição um tico mais curta */
+  html.motion-ready [data-reveal] {
+    transform: translateY(16px);
+    filter: blur(6px);
+    transition:
+      opacity   .7s var(--cin-ease-expo),
+      transform .7s var(--cin-ease-expo),
+      filter    .7s var(--cin-ease-expo);
+  }
+  /* variante clip: mantém a cortina, só reduz o overscale */
+  html.motion-ready [data-reveal="clip"] { transform: scale(1.03); }
+
+  /* char-reveal do H1: blur/translate menores (menos custo no celular) */
+  .cin-char { filter: blur(8px); transform: translateY(8px); }
+}
+
+/* ============================================================
+   GUARD — prefers-reduced-motion: neutraliza TUDO
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .cin-char,
+  [data-reveal],
+  html.motion-ready [data-reveal],
+  html.motion-ready [data-reveal="clip"] {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+  html.motion-ready [data-reveal="clip"]::after,
+  .cin-intro__wire,
+  .cin-intro__spark { display: none !important; }
+  .cin-intro { display: none !important; }
+  [data-parallax] { transform: none !important; }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "categoria": "Poltronas Suspensas",
+    "slug": "poltronas-suspensas",
+    "produtos": 9
+  },
+  {
+    "categoria": "Suportes",
+    "slug": "suportes",
+    "produtos": 2
+  },
+  {
+    "categoria": "Banquetas",
+    "slug": "banquetas",
+    "produtos": 15
+  },
+  {
+    "categoria": "Aparador e Bistrô",
+    "slug": "aparador-e-bistro",
+    "produtos": 6
+  },
+  {
+    "categoria": "Cadeiras",
+    "slug": "cadeiras",
+    "produtos": 15
+  },
+  {
+    "categoria": "Chaises",
+    "slug": "chaises",
+    "produtos": 10
+  },
+  {
+    "categoria": "Espreguiçadeiras",
+    "slug": "espreguicadeiras",
+    "produtos": 12
+  },
+  {
+    "categoria": "Mesas de Centro / Puffs",
+    "slug": "mesas-de-centro-puffs",
+    "produtos": 29
+  },
+  {
+    "categoria": "Mesas",
+    "slug": "mesas",
+    "produtos": 15
+  },
+  {
+    "categoria": "Poltronas",
+    "slug": "poltronas",
+    "produtos": 13
+  },
+  {
+    "categoria": "Sofás",
+    "slug": "sofas",
+    "produtos": 19
+  }
+]
